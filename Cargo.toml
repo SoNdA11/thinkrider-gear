@@ -10,9 +10,13 @@ rust-version = "1.88"
 [workspace.dependencies]
 thinkrider-protocol = { path = "crates/thinkrider-protocol" }
 thinkrider-ble = { path = "crates/thinkrider-ble" }
+thinkrider-overlay = { path = "crates/thinkrider-overlay" }
 
 anyhow = "1"
 btleplug = "0.13"
+# Wayland is left out on purpose: it cannot keep a window on top or place it,
+# so on Linux the overlay always runs through X11/XWayland.
+eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "x11"] }
 clap = { version = "4", features = ["derive"] }
 futures = "0.3"
 thiserror = "2"

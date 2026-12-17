@@ -1,0 +1,16 @@
+[package]
+name = "thinkrider-overlay"
+description = "Always-on-top, click-through, transparent gear overlay."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thinkrider-ble.workspace = true
+eframe.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

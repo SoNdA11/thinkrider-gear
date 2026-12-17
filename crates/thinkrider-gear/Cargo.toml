@@ -7,7 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 thinkrider-ble.workspace = true
-thinkrider-protocol.workspace = true
+thinkrider-overlay.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 tokio.workspace = true
