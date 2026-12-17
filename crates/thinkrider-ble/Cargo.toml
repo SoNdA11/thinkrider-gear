@@ -1,0 +1,19 @@
+[package]
+name = "thinkrider-ble"
+description = "BLE central for the ThinkRider X2 Max: discovery, gear monitoring, auto-reconnect."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thinkrider-protocol.workspace = true
+btleplug.workspace = true
+futures.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

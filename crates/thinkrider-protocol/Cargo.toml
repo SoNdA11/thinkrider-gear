@@ -1,0 +1,12 @@
+[package]
+name = "thinkrider-protocol"
+description = "Frame encoding/decoding for the ThinkRider X2 Max vendor service (0xFD00)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true
