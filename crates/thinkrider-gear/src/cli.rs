@@ -13,6 +13,11 @@ pub struct Cli {
     #[arg(long)]
     pub address: Option<BDAddr>,
 
+    /// Act as the game's trainer: advertise Cycling Power + FE-C and relay
+    /// traffic to the X2 Max (Windows only).
+    #[arg(long)]
+    pub bridge: bool,
+
     /// Print gears to the console only; no overlay window.
     #[arg(long)]
     pub console: bool,

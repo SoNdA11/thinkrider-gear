@@ -11,6 +11,7 @@ rust-version = "1.88"
 thinkrider-protocol = { path = "crates/thinkrider-protocol" }
 thinkrider-ble = { path = "crates/thinkrider-ble" }
 thinkrider-overlay = { path = "crates/thinkrider-overlay" }
+thinkrider-bridge = { path = "crates/thinkrider-bridge" }
 
 anyhow = "1"
 btleplug = "0.13"
@@ -25,6 +26,14 @@ tokio-util = "0.7"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = "1"
+# Same version btleplug uses, so only one copy is built.
+windows = { version = "0.62", features = [
+    "Devices_Bluetooth",
+    "Devices_Bluetooth_GenericAttributeProfile",
+    "Foundation",
+    "Foundation_Collections",
+    "Storage_Streams",
+] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

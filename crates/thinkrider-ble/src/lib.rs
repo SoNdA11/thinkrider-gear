@@ -10,6 +10,7 @@ mod backoff;
 mod device;
 mod error;
 mod monitor;
+mod relay;
 mod session;
 mod status;
 pub mod uuids;
@@ -19,5 +20,8 @@ pub use btleplug::api::BDAddr;
 pub use device::DeviceFilter;
 pub use error::{Error, Result};
 pub use monitor::{GearMonitor, MonitorConfig};
+pub use relay::{
+    RELAY_NOTIFY, RELAY_WRITABLE, RelayLink, StaticValues, UpstreamEvent, UpstreamWrite,
+};
 pub use status::{LinkState, TrainerStatus};
 pub use thinkrider_protocol as protocol;

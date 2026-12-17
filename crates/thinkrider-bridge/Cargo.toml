@@ -1,0 +1,20 @@
+[package]
+name = "thinkrider-bridge"
+description = "Virtual BLE trainer (CPS + FE-C) that relays traffic between games and the X2 Max."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thinkrider-ble.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[lints]
+workspace = true

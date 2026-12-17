@@ -9,7 +9,7 @@ use anyhow::Context as _;
 use clap::Parser as _;
 use thinkrider_ble::{GearMonitor, MonitorConfig};
 use tokio_util::sync::CancellationToken;
-use tracing::{info, warn};
+use tracing::{error, info, warn};
 
 use crate::cli::Cli;
 
@@ -19,6 +19,9 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
     init_tracing(cli.verbose);
+    if cli.bridge && !thinkrider_bridge::is_supported() {
+        anyhow::bail!("--bridge is only available on Windows");
+    }
 
     // The window must own the main thread, so BLE runs on a separate runtime.
     let runtime = tokio::runtime::Runtime::new().context("could not start the async runtime")?;
@@ -26,7 +29,7 @@ fn main() -> anyhow::Result<()> {
         filter: cli.device_filter(),
         ..MonitorConfig::default()
     };
-    let monitor = runtime
+    let mut monitor = runtime
         .block_on(GearMonitor::new(config))
         .context("could not open the Bluetooth adapter")?;
     let status = monitor.subscribe();
@@ -34,6 +37,10 @@ fn main() -> anyhow::Result<()> {
     let cancel = CancellationToken::new();
     runtime.spawn(shutdown_on_ctrl_c(cancel.clone()));
     let reporter = runtime.spawn(report::print_changes(status.clone(), cancel.clone()));
+    let bridge_task = cli.bridge.then(|| {
+        let link = monitor.enable_relay();
+        runtime.spawn(run_bridge(link, cancel.clone()))
+    });
     let monitor_task = runtime.spawn(monitor.run(cancel.clone()));
 
     let ui_result = if cli.console {
@@ -58,9 +65,21 @@ fn main() -> anyhow::Result<()> {
         {
             warn!("BLE task did not stop in time");
         }
+        if let Some(task) = bridge_task {
+            let _ = task.await;
+        }
         let _ = reporter.await;
     });
     ui_result
+}
+
+/// A bridge failure is fatal: without it the game has no trainer.
+async fn run_bridge(link: thinkrider_ble::RelayLink, cancel: CancellationToken) {
+    let backend = thinkrider_bridge::PlatformBackend::default();
+    if let Err(e) = thinkrider_bridge::run(backend, link, cancel.clone()).await {
+        error!(error = %e, "bridge failed, shutting down");
+        cancel.cancel();
+    }
 }
 
 async fn shutdown_on_ctrl_c(cancel: CancellationToken) {
@@ -86,7 +105,7 @@ fn init_tracing(verbose: u8) {
     };
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
         EnvFilter::new(format!(
-            "warn,thinkrider_ble={level},thinkrider_gear={level},thinkrider_overlay={level}"
+            "warn,thinkrider_ble={level},thinkrider_bridge={level},thinkrider_gear={level},thinkrider_overlay={level}"
         ))
     });
     tracing_subscriber::fmt()

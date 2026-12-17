@@ -2468,12 +2468,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "thinkrider-bridge"
+version = "0.1.0"
+dependencies = [
+ "thinkrider-ble",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+ "windows",
+]
+
+[[package]]
 name = "thinkrider-gear"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
  "thinkrider-ble",
+ "thinkrider-bridge",
  "thinkrider-overlay",
  "tokio",
  "tokio-util",

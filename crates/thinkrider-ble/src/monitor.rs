@@ -12,6 +12,7 @@ use tracing::{debug, info, warn};
 use crate::backoff::Backoff;
 use crate::device::{DeviceFilter, display_name};
 use crate::error::{Error, Result, with_timeout};
+use crate::relay::{RelayLink, RelayPorts, UpstreamEvent};
 use crate::session::{Session, SessionEnd};
 use crate::status::{LinkState, TrainerStatus};
 
@@ -46,6 +47,7 @@ pub struct GearMonitor {
     adapter: Adapter,
     config: MonitorConfig,
     status: watch::Sender<TrainerStatus>,
+    relay: Option<RelayPorts>,
 }
 
 impl GearMonitor {
@@ -69,7 +71,16 @@ impl GearMonitor {
             adapter,
             config,
             status,
+            relay: None,
         }
+    }
+
+    /// Turns on raw CPS / FE-C relaying for the bridge and returns its end.
+    /// Calling it again replaces the previous link.
+    pub fn enable_relay(&mut self) -> RelayLink {
+        let (ports, link) = RelayPorts::new();
+        self.relay = Some(ports);
+        link
     }
 
     /// A receiver that always holds the latest status.
@@ -102,7 +113,7 @@ impl GearMonitor {
     }
 
     /// One full cycle: find, connect, run, disconnect.
-    async fn attempt(&self, cancel: &CancellationToken) -> Result<SessionEnd> {
+    async fn attempt(&mut self, cancel: &CancellationToken) -> Result<SessionEnd> {
         self.set_link(LinkState::Scanning);
         let Some((peripheral, name)) = self.find_trainer(cancel).await? else {
             return Ok(SessionEnd::Cancelled);
@@ -110,16 +121,34 @@ impl GearMonitor {
 
         info!(%name, "connecting");
         self.set_link(LinkState::Connecting { name: name.clone() });
-        let result = tokio::select! {
-            () = cancel.cancelled() => Ok(SessionEnd::Cancelled),
-            opened = Session::open(peripheral.clone(), &self.config) => match opened {
-                Ok(session) => {
-                    info!(%name, "connected");
-                    self.set_link(LinkState::Connected { name });
-                    session.run(&self.adapter, &self.config, &self.status, cancel).await
+        let relay = self.relay.is_some();
+        let opened = tokio::select! {
+            () = cancel.cancelled() => None,
+            opened = Session::open(peripheral.clone(), &self.config, relay) => Some(opened),
+        };
+        let result = match opened {
+            None => Ok(SessionEnd::Cancelled),
+            Some(Err(e)) => Err(e),
+            Some(Ok((session, statics))) => {
+                info!(%name, "connected");
+                self.set_link(LinkState::Connected { name });
+                if let Some(ports) = &self.relay {
+                    ports.publish(UpstreamEvent::Connected(statics));
                 }
-                Err(e) => Err(e),
-            },
+                let result = session
+                    .run(
+                        &self.adapter,
+                        &self.config,
+                        &self.status,
+                        self.relay.as_mut(),
+                        cancel,
+                    )
+                    .await;
+                if let Some(ports) = &self.relay {
+                    ports.publish(UpstreamEvent::Disconnected);
+                }
+                result
+            }
         };
 
         // Free the trainer for other centrals (it accepts only one).
